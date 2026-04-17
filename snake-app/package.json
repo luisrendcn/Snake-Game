@@ -1,0 +1,14 @@
+{
+  "name": "snake-app",
+  "version": "1.0.0",
+  "description": "Juego Snake — portable, listo para Cordova APK",
+  "scripts": {
+    "start": "npx live-server www --port=5500",
+    "build-apk": "cordova build android"
+  },
+  "cordova": {
+    "platforms": ["android"]
+  },
+  "keywords": ["snake", "game", "cordova", "android"],
+  "license": "MIT"
+}

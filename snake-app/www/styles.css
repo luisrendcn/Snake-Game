@@ -1,0 +1,132 @@
+/* styles.css — Snake Game */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: linear-gradient(135deg, #0d1f0d 0%, #1a2e1a 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── Score bar ── */
+#score-bar {
+  width: 400px;
+  max-width: 95vw;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px 10px 0 0;
+  padding: 10px 18px;
+}
+
+.score-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.score-block.right {
+  align-items: flex-end;
+}
+
+.score-label {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.45);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.score-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+#current-score { color: #81c784; }
+#high-score    { color: #ffd54f; }
+
+.game-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #a5d6a7;
+}
+
+/* ── Canvas ── */
+#gameCanvas {
+  display: block;
+  max-width: 95vw;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: none;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* ── Bottom bar ── */
+#bottom-bar {
+  width: 400px;
+  max-width: 95vw;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  padding: 8px 16px;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.btn {
+  border-radius: 6px;
+  padding: 5px 18px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid;
+}
+
+.btn-start {
+  background: rgba(129, 199, 132, 0.2);
+  border-color: rgba(129, 199, 132, 0.4);
+  color: #81c784;
+}
+
+.btn-restart {
+  background: rgba(239, 83, 80, 0.2);
+  border-color: rgba(239, 83, 80, 0.4);
+  color: #ef5350;
+}
+
+#info-bar {
+  margin-top: 10px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.3);
+  min-height: 18px;
+}
+
+/* Responsive */
+@media (max-width: 440px) {
+  #score-bar,
+  #bottom-bar {
+    width: 95vw;
+  }
+}

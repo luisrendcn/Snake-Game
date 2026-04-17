@@ -1,0 +1,154 @@
+Quiero que desarrolles un videojuego tipo “Snake” con las siguientes condiciones obligatorias:
+
+🎯 OBJETIVO PRINCIPAL
+
+El proyecto debe:
+
+Ser un juego funcional tipo Snake
+Incluir una librería propia de números aleatorios basada en algoritmos vistos en clase
+Poder convertirse en una aplicación Android (APK)
+Estar limpio, sin dependencias de Replit, listo para exportarse y seguir desarrollándose en VS Code
+🧱 1. Tecnologías
+HTML, CSS y JavaScript puro (sin frameworks)
+Apache Cordova para empaquetar como app móvil
+📂 2. Estructura del proyecto (IMPORTANTE)
+
+Debe ser limpia, profesional y portable:
+
+/snake-app
+  ├── www/
+  │     ├── index.html
+  │     ├── styles.css
+  │     ├── script.js
+  │     ├── randomLib.js   ← librería obligatoria
+  ├── config.xml
+  ├── package.json
+
+⚠️ REGLAS:
+
+❌ No usar archivos propios de Replit
+❌ No usar rutas absolutas
+❌ No incluir dependencias innecesarias
+✅ Todo debe funcionar localmente en VS Code
+🔢 3. Librería de números aleatorios (REQUISITO CLAVE)
+
+Crear archivo: randomLib.js
+
+⚠️ PROHIBIDO:
+
+No usar Math.random()
+✔ Método principal: Congruencial Lineal (LCG)
+
+Basado en los códigos de clase:
+
+Xn = (a * Xo + c) % m
+
+Parámetros:
+
+a = 1103515245
+c = 12345
+m = 32768
+semilla inicial usando Date.now()
+✔ Debe incluir conceptos del código de clase:
+Normalización → Xn / m
+Transformación de rango usando:
+pendiente
+intercepto
+Generación de listas de números
+Uso de semilla
+✔ Funciones obligatorias
+setSeed(seed)
+next()              // número entre 0 y 1
+nextInt(min, max)   // número entero en rango
+generateList(n)
+✔ (Opcional recomendado)
+
+Implementar también:
+
+Método de cuadrados medios
+🐍 4. Lógica del juego
+Movimiento automático de la serpiente
+Control con teclado (flechas o WASD)
+Crece al comer
+Puntaje aumenta
+Game Over si:
+choca consigo misma
+toca bordes
+Reinicio del juego
+⚠️ 5. Uso obligatorio de la librería
+
+La librería randomLib.js debe usarse para:
+
+Generar posición de la comida
+Cualquier evento aleatorio
+
+Ejemplo:
+
+foodX = randomLib.nextInt(0, gridSize)
+foodY = randomLib.nextInt(0, gridSize)
+🖥️ 6. Interfaz
+Fondo verde con cuadrícula
+Serpiente azul con bordes redondeados
+Cabeza con ojos
+Comida tipo manzana roja
+Barra superior con:
+Puntaje
+Ícono de trofeo
+📱 7. Conversión a APK (CORDOVA)
+
+Incluir instrucciones claras:
+
+Instalación:
+npm install -g cordova
+Crear proyecto:
+cordova create snakeApp com.snake.game SnakeGame
+cd snakeApp
+cordova platform add android
+Copiar archivos:
+Todo lo de /www dentro del proyecto Cordova
+Construir APK:
+cordova build android
+💻 8. Compatibilidad con VS Code (MUY IMPORTANTE)
+
+El proyecto debe:
+
+Poder abrirse directamente en VS Code
+Ejecutarse localmente con:
+Live Server o navegador
+No depender de Replit
+Tener rutas relativas
+Código limpio y comentado
+🧹 9. Limpieza del proyecto
+
+Asegurarse de:
+
+Eliminar configuraciones de Replit
+No usar .replit
+No usar replit.nix
+No usar paquetes innecesarios
+Mantener solo lo esencial
+🎨 10. Detalles visuales
+Animaciones suaves
+Diseño centrado
+Responsive
+⚙️ 11. Buenas prácticas
+Separar lógica del juego y librería
+Código comentado
+Organización clara
+📌 RESULTADO FINAL
+
+El proyecto debe entregar:
+
+✅ Juego Snake funcional
+✅ Librería propia basada en clase
+✅ Uso correcto de algoritmos (LCG, etc.)
+✅ Proyecto limpio portable a VS Code
+✅ Listo para generar APK Android
+
+🚀 EXTRA
+
+Incluir:
+
+Instrucciones para ejecutar en VS Code
+Instrucciones para exportar desde Replit sin errores
+Guía para generar APK

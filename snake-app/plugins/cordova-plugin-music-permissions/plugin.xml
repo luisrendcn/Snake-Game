@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        id="cordova-plugin-music-permissions"
+        version="1.0.0">
+  
+  <name>Music Permissions Plugin</name>
+  <description>Adds music file access permissions for Android</description>
+  <author>Snake Game Dev</author>
+
+  <platform name="android">
+    <config-file target="AndroidManifest.xml" parent="/manifest">
+      <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+      <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+      <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+    </config-file>
+  </platform>
+</plugin>

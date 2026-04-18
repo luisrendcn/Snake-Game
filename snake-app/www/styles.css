@@ -79,6 +79,7 @@ body {
   border-top: none;
   cursor: pointer;
   touch-action: none;
+  box-shadow: 0 0 20px rgba(66, 165, 245, 0.1);
 }
 
 /* ── Bottom bar ── */
@@ -102,6 +103,12 @@ body {
   font-family: inherit;
   cursor: pointer;
   border: 1px solid;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  opacity: 0.8;
+  transform: scale(1.05);
 }
 
 .btn-start {
@@ -116,6 +123,27 @@ body {
   color: #ef5350;
 }
 
+.btn-music {
+  background: rgba(66, 165, 245, 0.2);
+  border-color: rgba(66, 165, 245, 0.4);
+  color: #42a5f5;
+  font-size: 12px;
+  padding: 5px 12px;
+}
+
+.btn-music.music-on {
+  background: rgba(102, 187, 106, 0.2);
+  border-color: rgba(102, 187, 106, 0.4);
+  color: #66bb6a;
+}
+
+.btn-music.music-off {
+  background: rgba(229, 57, 53, 0.15);
+  border-color: rgba(229, 57, 53, 0.3);
+  color: #ef5350;
+  opacity: 0.6;
+}
+
 #info-bar {
   margin-top: 10px;
   font-size: 12px;
@@ -123,10 +151,39 @@ body {
   min-height: 18px;
 }
 
+/* Modal selector de música */
+#music-selector-modal {
+  scrollbar-width: thin;
+  scrollbar-color: #42a5f5 #0f3460;
+}
+
+#music-selector-modal::-webkit-scrollbar {
+  width: 8px;
+}
+
+#music-selector-modal::-webkit-scrollbar-track {
+  background: #0f3460;
+  border-radius: 4px;
+}
+
+#music-selector-modal::-webkit-scrollbar-thumb {
+  background: #42a5f5;
+  border-radius: 4px;
+}
+
+#music-selector-modal::-webkit-scrollbar-thumb:hover {
+  background: #64b5f6;
+}
+
 /* Responsive */
 @media (max-width: 440px) {
   #score-bar,
   #bottom-bar {
     width: 95vw;
+  }
+
+  #music-selector-modal {
+    max-width: 90vw !important;
+    max-height: 70vh !important;
   }
 }

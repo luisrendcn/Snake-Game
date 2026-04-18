@@ -80,5 +80,46 @@ const randomLib = (function () {
       const medio = cadena.slice(inicio, inicio + digitos);
       return parseInt(medio, 10);
     },
+
+    /**
+     * nextColor() — Genera color RGB aleatorio
+     * Retorna string de color en formato "#RRGGBB"
+     */
+    nextColor: function () {
+      const r = this.nextInt(50, 255);
+      const g = this.nextInt(50, 255);
+      const b = this.nextInt(50, 255);
+      const toHex = (n) => n.toString(16).padStart(2, "0").toUpperCase();
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    },
+
+    /**
+     * nextRGB() — Genera componentes RGB aleatorios
+     * Retorna objeto {r, g, b} con valores 0-255
+     */
+    nextRGB: function () {
+      return {
+        r: this.nextInt(50, 255),
+        g: this.nextInt(50, 255),
+        b: this.nextInt(50, 255),
+      };
+    },
+
+    /**
+     * probability(percent) — Determina si ocurre un evento con probabilidad N%
+     * Ejemplo: randomLib.probability(30) devuelve true ~30% de las veces
+     */
+    probability: function (percent) {
+      return this.next() < (percent / 100);
+    },
+
+    /**
+     * choice(array) — Selecciona un elemento aleatorio de una array
+     * Usa nextInt para índice sin Math.random()
+     */
+    choice: function (array) {
+      const index = this.nextInt(0, array.length - 1);
+      return array[index];
+    },
   };
 })();

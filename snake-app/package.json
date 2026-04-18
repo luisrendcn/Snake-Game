@@ -7,8 +7,27 @@
     "build-apk": "cordova build android"
   },
   "cordova": {
-    "platforms": ["android"]
+    "platforms": [
+      "android"
+    ],
+    "plugins": {
+      "cordova-plugin-file": {},
+      "cordova-plugin-android-permissions": {},
+      "cordova-plugin-music-permissions": {}
+    }
   },
-  "keywords": ["snake", "game", "cordova", "android"],
-  "license": "MIT"
+  "keywords": [
+    "snake",
+    "game",
+    "cordova",
+    "android"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "cordova-android": "^15.0.0",
+    "cordova-plugin-android-permissions": "^1.1.5",
+    "cordova-plugin-file": "^6.0.2",
+    "cordova-plugin-music-permissions": "./plugins/cordova-plugin-music-permissions"
+  },
+  "dependencies": {}
 }

@@ -16,6 +16,11 @@
   <allow-intent href="http://*/*" />
   <allow-intent href="https://*/*" />
 
+  <!-- Plugins de Cordova -->
+  <plugin name="cordova-plugin-file" spec="^6.0.2" />
+  <plugin name="cordova-plugin-android-permissions" spec="^1.1.5" />
+  <plugin name="cordova-plugin-music-permissions" spec="./plugins/cordova-plugin-music-permissions" />
+
   <preference name="ScrollEnabled"                  value="false" />
   <preference name="android-minSdkVersion"          value="22" />
   <preference name="BackupWebStorage"               value="none" />

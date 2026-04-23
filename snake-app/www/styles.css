@@ -93,6 +93,7 @@ body {
   padding: 8px 16px;
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 16px;
 }
 
@@ -144,6 +145,23 @@ body {
   opacity: 0.6;
 }
 
+.btn-mode {
+  background: rgba(124, 224, 213, 0.14);
+  border-color: rgba(124, 224, 213, 0.35);
+  color: #7ce0d5;
+}
+
+.btn-mode-active {
+  background: rgba(42, 125, 116, 0.25);
+  border-color: rgba(124, 224, 213, 0.55);
+}
+
+.btn-normal-mode {
+  background: rgba(255, 213, 79, 0.14);
+  border-color: rgba(255, 213, 79, 0.35);
+  color: #ffd54f;
+}
+
 #info-bar {
   margin-top: 10px;
   font-size: 12px;
@@ -173,6 +191,10 @@ body {
 
 #music-selector-modal::-webkit-scrollbar-thumb:hover {
   background: #64b5f6;
+}
+
+#multiplayer-modal input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
 }
 
 /* Responsive */

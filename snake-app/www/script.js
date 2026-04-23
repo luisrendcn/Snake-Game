@@ -13,17 +13,18 @@
 const GRID_SIZE  = 20;       // celdas por fila/columna
 const CELL_SIZE  = 20;       // px por celda
 const CANVAS_SIZE = GRID_SIZE * CELL_SIZE; // 400px
+const DEFAULT_BACKGROUND = "linear-gradient(135deg, #0d1f0d 0%, #1a2e1a 100%)";
 
 // Tipos de comida (values de randomLib.nextInt(1, 3))
 const FOOD_TYPES = {
-  NORMAL: 1,    // +1 punto, color rojo
-  SPECIAL: 2,   // +3 puntos, color dorado
-  NEGATIVE: 3,  // -1 punto, color gris/oscuro
+  NORMAL: 1,    // +1 longitud/punto, color rojo
+  SPECIAL: 2,   // +3 longitud/puntos, color dorado
+  NEGATIVE: 3,  // -1 longitud/punto, color gris/oscuro
 };
 
 // Tipos de power-ups
 const POWERUP_TYPES = {
-  DOUBLE_SCORE: "double_score",   // Doble puntaje durante 5 comidas
+  DOUBLE_SCORE: "double_score",   // Doble crecimiento durante 5 comidas
   IMMUNITY: "immunity",             // Inmunidad a colisiones durante 3 tics
 };
 
@@ -87,30 +88,49 @@ const SNAKE_SHAPES = [
 ];
 
 // ── Estado del juego ─────────────────────────────────────────────────────────
-let state = {
-  snake: [],
-  snakeColor: "#42a5f5",         // Color RGB actual de la serpiente
-  snakeShape: "SQUARE",          // Forma de la serpiente: SQUARE, CIRCLE, TRIANGLE, THICK_LINE
-  background: "linear-gradient(135deg, #0d1f0d 0%, #1a2e1a 100%)",
-  food: { x: 0, y: 0, type: FOOD_TYPES.NORMAL },
-  powerUps: [],                  // Array de power-ups activos en el mapa
-  direction: "RIGHT",
-  nextDirection: "RIGHT",
-  score: 0,
-  highScore: 0,
-  status: "idle",                // "idle" | "playing" | "gameover"
-  speed: 150,                    // ms por tick
-  eatenCount: 0,                 // Contador de comidas comidas (para power-ups)
-  musicEnabled: true,            // Control de música
-  musicSource: "off",            // "game" | "phone" | "off"
-  currentPhoneTrack: null,       // Nombre de la canción del celular activa
-  activeEffects: {
-    doubleScore: false,
-    doubleScoreCounter: 0,
-    immunity: false,
-    immunityCounter: 0,
-  },
-};
+function buildBaseState(overrides = {}) {
+  return {
+    snake: [],
+    snakeColor: "#42a5f5",         // Color RGB actual de la serpiente
+    snakeShape: "SQUARE",          // Forma de la serpiente: SQUARE, CIRCLE, TRIANGLE, THICK_LINE
+    background: DEFAULT_BACKGROUND,
+    food: { x: 0, y: 0, type: FOOD_TYPES.NORMAL },
+    powerUps: [],                  // Array de power-ups activos en el mapa
+    direction: "RIGHT",
+    nextDirection: "RIGHT",
+    score: 0,
+    highScore: 0,
+    status: "idle",                // "idle" | "playing" | "gameover"
+    speed: 150,                    // ms por tick
+    eatenCount: 0,                 // Contador de comidas comidas (para power-ups)
+    musicEnabled: true,            // Control de música
+    musicSource: "off",            // "game" | "phone" | "off"
+    currentPhoneTrack: null,       // Nombre de la canción del celular activa
+    activeEffects: {
+      doubleScore: false,
+      doubleScoreCounter: 0,
+      immunity: false,
+      immunityCounter: 0,
+    },
+    ...overrides,
+  };
+}
+
+let state = buildBaseState();
+
+function createMultiplayerSession() {
+  return {
+    enabled: false,
+    players: [],
+    currentTurnIndex: 0,
+    results: [],
+    awaitingNextTurn: false,
+    finished: false,
+    winnerNames: [],
+  };
+}
+
+let multiplayer = createMultiplayerSession();
 
 let tickTimer = null;
 let audioContext = null;         // Para sonidos dinámicos
@@ -122,6 +142,8 @@ const currentScoreEl = document.getElementById("current-score");
 const highScoreEl    = document.getElementById("high-score");
 const infoBar        = document.getElementById("info-bar");
 const bottomBar      = document.getElementById("bottom-bar");
+const gameTitleEl    = document.querySelector(".game-title");
+const scoreLabelEls  = document.querySelectorAll(".score-label");
 
 canvas.width  = CANVAS_SIZE;
 canvas.height = CANVAS_SIZE;
@@ -261,6 +283,137 @@ function nextHead(head, dir) {
   }
 }
 
+function wrapPosition(pos) {
+  return {
+    x: (pos.x + GRID_SIZE) % GRID_SIZE,
+    y: (pos.y + GRID_SIZE) % GRID_SIZE,
+  };
+}
+
+function isMultiplayerMode() {
+  return multiplayer.enabled;
+}
+
+function getCurrentPlayerName() {
+  return isMultiplayerMode() ? multiplayer.players[multiplayer.currentTurnIndex] || null : null;
+}
+
+function getNextPlayerName() {
+  return isMultiplayerMode() ? multiplayer.players[multiplayer.currentTurnIndex + 1] || null : null;
+}
+
+function getTurnLabel() {
+  return isMultiplayerMode() ? `${multiplayer.currentTurnIndex + 1}/${multiplayer.players.length}` : "";
+}
+
+function getMultiplayerResultsText() {
+  return multiplayer.results
+    .filter(Boolean)
+    .map((result) => `${result.name}: ${result.score}`)
+    .join(" | ");
+}
+
+function getMultiplayerWinnerText() {
+  if (!isMultiplayerMode() || !multiplayer.finished || multiplayer.winnerNames.length === 0) {
+    return "";
+  }
+
+  if (multiplayer.winnerNames.length === 1) {
+    return `Ganador: ${multiplayer.winnerNames[0]}`;
+  }
+
+  return `Empate: ${multiplayer.winnerNames.join(", ")}`;
+}
+
+function resetMultiplayerSession() {
+  multiplayer = createMultiplayerSession();
+}
+
+function maybeConfirmGameReset(message) {
+  if (state.status !== "playing") return true;
+  return window.confirm(message);
+}
+
+function syncScoreWithSnake() {
+  state.score = state.snake.length;
+  state.highScore = Math.max(state.highScore, state.score);
+}
+
+function growSnake(extraSegments) {
+  if (extraSegments <= 0 || state.snake.length === 0) return;
+
+  const tail = state.snake[state.snake.length - 1];
+  for (let i = 0; i < extraSegments; i++) {
+    state.snake.push({ ...tail });
+  }
+}
+
+function shrinkSnake(segmentsToRemove) {
+  const removals = Math.max(0, segmentsToRemove);
+  for (let i = 0; i < removals && state.snake.length > 0; i++) {
+    state.snake.pop();
+  }
+}
+
+function setIdleState() {
+  const hs = state.highScore;
+  const musicSource = state.musicSource;
+  const currentPhoneTrack = state.currentPhoneTrack;
+
+  state = buildBaseState({
+    highScore: hs,
+    musicSource,
+    currentPhoneTrack,
+  });
+}
+
+function finalizeMultiplayerMatch() {
+  const validResults = multiplayer.results.filter(Boolean);
+  const highestScore = validResults.reduce((maxScore, result) => Math.max(maxScore, result.score), 0);
+
+  multiplayer.finished = true;
+  multiplayer.awaitingNextTurn = false;
+  multiplayer.winnerNames = validResults
+    .filter((result) => result.score === highestScore)
+    .map((result) => result.name);
+}
+
+function recordMultiplayerTurnResult() {
+  if (!isMultiplayerMode()) return;
+
+  multiplayer.results[multiplayer.currentTurnIndex] = {
+    name: getCurrentPlayerName(),
+    score: state.score,
+  };
+
+  if (multiplayer.currentTurnIndex < multiplayer.players.length - 1) {
+    multiplayer.awaitingNextTurn = true;
+    multiplayer.finished = false;
+    multiplayer.winnerNames = [];
+  } else {
+    finalizeMultiplayerMatch();
+  }
+}
+
+function endGame() {
+  if (state.status === "gameover") return;
+
+  syncScoreWithSnake();
+  recordMultiplayerTurnResult();
+  state.status = "gameover";
+  stopTick();
+
+  if (typeof musicPlayer !== "undefined") {
+    musicPlayer.pause();
+  }
+  if (typeof musicStorage !== "undefined") {
+    musicStorage.pause();
+  }
+
+  draw();
+  updateUI();
+}
+
 // ── Gestión de efectos ───────────────────────────────────────────────────────
 
 /**
@@ -305,35 +458,20 @@ function tick() {
 
   const dir     = state.nextDirection;
   const head    = state.snake[0];
-  const newHead = nextHead(head, dir);
+  let newHead = nextHead(head, dir);
+
+  if (state.activeEffects.immunity) {
+    newHead = wrapPosition(newHead);
+  }
 
   // Colisión: borde o cuerpo (con efecto de inmunidad)
   const outOfBounds = newHead.x < 0 || newHead.x >= GRID_SIZE ||
                       newHead.y < 0 || newHead.y >= GRID_SIZE;
   const selfCollision = state.snake.slice(1).some(s => s.x === newHead.x && s.y === newHead.y);
 
-  if ((outOfBounds || selfCollision) && !state.activeEffects.immunity) {
-    state.highScore = Math.max(state.score, state.highScore);
-    state.status = "gameover";
-    stopTick();
-    
-    // 🎵 Pausar música cuando termina el juego
-    if (typeof musicPlayer !== "undefined") {
-      musicPlayer.pause();
-    }
-    // 📱 Pausar música del celular si está disponible
-    if (typeof musicStorage !== "undefined") {
-      musicStorage.pause();
-    }
-    
-    draw();
-    updateUI();
+  if (outOfBounds || selfCollision) {
+    endGame();
     return;
-  }
-
-  // Si hay inmunidad, permitir atravesar bordes (no cuerpo)
-  if (selfCollision && state.activeEffects.immunity) {
-    // Inmunidad no afecta colisión con cuerpo
   }
 
   state.snake = [newHead, ...state.snake];
@@ -351,34 +489,43 @@ function tick() {
 
   // Procesar comida o power-up
   if (ateFood) {
-    // MEJORA 1 & 2: Cambiar color y aplicar puntos según tipo
+    // La longitud y el puntaje siempre deben coincidir.
     const foodType = state.food.type;
-    let points = 0;
+    let lengthDelta = 0;
 
     switch (foodType) {
       case FOOD_TYPES.NORMAL:
-        points = 1;
+        lengthDelta = 1;
         break;
       case FOOD_TYPES.SPECIAL:
-        points = 3;
+        lengthDelta = 3;
         break;
       case FOOD_TYPES.NEGATIVE:
-        points = -1;
+        lengthDelta = -1;
         break;
     }
 
     // MEJORA 2: Generar nuevo color para la serpiente
     state.snakeColor = randomLib.nextColor();
 
-    // Aplicar puntos (con efecto doble si está activo)
+    // El 2x ahora duplica el crecimiento real de la serpiente.
     if (state.activeEffects.doubleScore && foodType !== FOOD_TYPES.NEGATIVE) {
-      points *= 2;
+      lengthDelta *= 2;
       state.activeEffects.doubleScoreCounter--;
     }
 
-    state.score = Math.max(0, state.score + points);
-    state.highScore = Math.max(state.score, state.highScore);
+    const extraGrowth = Math.max(0, lengthDelta - 1);
+    const extraShrink = Math.max(0, 1 - lengthDelta);
+
+    growSnake(extraGrowth);
+    shrinkSnake(extraShrink);
+    syncScoreWithSnake();
     state.eatenCount++;
+
+    if (state.score === 0) {
+      endGame();
+      return;
+    }
 
     // MEJORA 3: Velocidad dinámica - modificar según comidas
     if (state.eatenCount % 3 === 0) {
@@ -401,7 +548,8 @@ function tick() {
       playDynamicSound(0.1, false);
     }
   } else {
-    state.snake.pop(); // No comió, eliminar cola
+    shrinkSnake(1); // No comió, mantener longitud
+    syncScoreWithSnake();
   }
 
   // Procesar power-up
@@ -433,6 +581,7 @@ function startGame() {
   const musicSource = state.musicSource; // Preservar selección de usuario
   const currentPhoneTrack = state.currentPhoneTrack;
   const snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+  const startingScore = snake.length;
   
   // Inicializar Audio Context necesario para sonidos
   initAudioContext();
@@ -465,7 +614,7 @@ function startGame() {
   } else if (musicSource === "phone" && typeof musicStorage !== "undefined") {
     console.log("📱 Iniciando música del celular");
     if (currentPhoneTrack) {
-      musicStorage.playMusic(currentPhoneTrack);
+      musicStorage.play(currentPhoneTrack);
     } else {
       musicStorage.playRandom();
     }
@@ -474,28 +623,17 @@ function startGame() {
   }
 
   state = {
-    snake,
-    snakeColor: "#42a5f5",
-    snakeShape: randomShape.name,
-    background: randomShape.bg,
-    food: generateFood(snake),
-    powerUps: [],
-    direction: "RIGHT",
-    nextDirection: "RIGHT",
-    score: 0,
-    highScore: hs,
-    status: "playing",
-    speed: 150,
-    eatenCount: 0,
-    musicEnabled: true,
-    musicSource: musicSource,
-    currentPhoneTrack: currentPhoneTrack,
-    activeEffects: {
-      doubleScore: false,
-      doubleScoreCounter: 0,
-      immunity: false,
-      immunityCounter: 0,
-    },
+    ...buildBaseState({
+      snake,
+      snakeShape: randomShape.name,
+      background: randomShape.bg,
+      food: generateFood(snake),
+      score: startingScore,
+      highScore: Math.max(hs, startingScore),
+      status: "playing",
+      musicSource,
+      currentPhoneTrack,
+    }),
   };
 
   draw();
@@ -793,7 +931,7 @@ function draw() {
     ctx.font = "bold 16px Arial";
     ctx.fillStyle = "rgba(156, 39, 176, 0.3)";
     ctx.textAlign = "right";
-    ctx.fillText("2x PUNTOS", CANVAS_SIZE - 5, 20);
+    ctx.fillText("2x CRECIMIENTO", CANVAS_SIZE - 5, 20);
   }
 
   // Overlay de estado (idle / gameover)
@@ -801,24 +939,61 @@ function draw() {
     ctx.fillStyle = "rgba(0,0,0,0.55)";
     ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
     ctx.textAlign = "center";
+
+    let primaryText = "Presiona ESPACIO o toca para iniciar";
+    let secondaryText = "Flechas o WASD para mover";
+
     if (state.status === "gameover") {
-      ctx.fillStyle = "#ef5350";
-      ctx.font = "bold 32px 'Segoe UI', sans-serif";
-      ctx.fillText("GAME OVER", CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 30);
-      ctx.fillStyle = "#fff";
-      ctx.font = "18px 'Segoe UI', sans-serif";
-      ctx.fillText("Puntaje: " + state.score, CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 5);
+      if (isMultiplayerMode() && multiplayer.finished) {
+        ctx.fillStyle = "#ffd54f";
+        ctx.font = "bold 28px 'Segoe UI', sans-serif";
+        ctx.fillText("PARTIDA FINALIZADA", CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 46);
+        ctx.fillStyle = "#fff";
+        ctx.font = "18px 'Segoe UI', sans-serif";
+        ctx.fillText(getMultiplayerWinnerText(), CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 14);
+        ctx.font = "13px 'Segoe UI', sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.fillText(getMultiplayerResultsText(), CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 16);
+        primaryText = "Presiona ESPACIO o toca para revancha";
+      } else if (isMultiplayerMode() && multiplayer.awaitingNextTurn) {
+        ctx.fillStyle = "#64b5f6";
+        ctx.font = "bold 28px 'Segoe UI', sans-serif";
+        ctx.fillText("TURNO TERMINADO", CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 46);
+        ctx.fillStyle = "#fff";
+        ctx.font = "18px 'Segoe UI', sans-serif";
+        ctx.fillText(`${getCurrentPlayerName()} hizo ${state.score}`, CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 14);
+        ctx.font = "14px 'Segoe UI', sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.fillText(`Sigue: ${getNextPlayerName()}`, CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 12);
+        primaryText = "Presiona ESPACIO o toca para el siguiente turno";
+      } else {
+        ctx.fillStyle = "#ef5350";
+        ctx.font = "bold 32px 'Segoe UI', sans-serif";
+        ctx.fillText("GAME OVER", CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 30);
+        ctx.fillStyle = "#fff";
+        ctx.font = "18px 'Segoe UI', sans-serif";
+        ctx.fillText("Puntaje: " + state.score, CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 5);
+      }
     } else {
-      ctx.fillStyle = "#81c784";
-      ctx.font = "bold 28px 'Segoe UI', sans-serif";
-      ctx.fillText("🐍 SNAKE", CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 30);
+      if (isMultiplayerMode()) {
+        ctx.fillStyle = "#64b5f6";
+        ctx.font = "bold 28px 'Segoe UI', sans-serif";
+        ctx.fillText("MODO MULTIJUGADOR", CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 42);
+        ctx.fillStyle = "#fff";
+        ctx.font = "18px 'Segoe UI', sans-serif";
+        ctx.fillText(`Turno ${getTurnLabel()}: ${getCurrentPlayerName()}`, CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 8);
+      } else {
+        ctx.fillStyle = "#81c784";
+        ctx.font = "bold 28px 'Segoe UI', sans-serif";
+        ctx.fillText("SNAKE", CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 30);
+      }
     }
     ctx.fillStyle = "#c8e6c9";
     ctx.font = "16px 'Segoe UI', sans-serif";
-    ctx.fillText("Presiona ESPACIO o toca para iniciar", CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 38);
+    ctx.fillText(primaryText, CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 38);
     ctx.font = "13px 'Segoe UI', sans-serif";
     ctx.fillStyle = "rgba(255,255,255,0.6)";
-    ctx.fillText("Flechas o WASD para mover", CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 62);
+    ctx.fillText(secondaryText, CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 62);
   }
 }
 
@@ -1093,7 +1268,7 @@ function showPhoneMusicList() {
       state.musicSource = "phone";
       state.currentPhoneTrack = track.name;
       if (state.status === "playing") {
-        musicStorage.playMusic(track.name);
+        musicStorage.play(track.name);
       }
       modal.remove();
       updateUI();
@@ -1126,7 +1301,7 @@ function showPhoneMusicList() {
     const randomTrack = randomLib.choice(musicList);
     state.currentPhoneTrack = randomTrack.name;
     if (state.status === "playing") {
-      musicStorage.playMusic(randomTrack.name);
+      musicStorage.play(randomTrack.name);
     }
     modal.remove();
     updateUI();
@@ -1163,25 +1338,305 @@ function stopAllMusic() {
   }
 }
 
+function startMultiplayerMatch(players) {
+  multiplayer = {
+    enabled: true,
+    players,
+    currentTurnIndex: 0,
+    results: [],
+    awaitingNextTurn: false,
+    finished: false,
+    winnerNames: [],
+  };
+
+  startGame();
+}
+
+function startNextMultiplayerTurn() {
+  if (!isMultiplayerMode() || !multiplayer.awaitingNextTurn) return;
+
+  multiplayer.currentTurnIndex++;
+  multiplayer.awaitingNextTurn = false;
+  multiplayer.finished = false;
+  multiplayer.winnerNames = [];
+  startGame();
+}
+
+function restartMultiplayerMatch() {
+  if (!isMultiplayerMode()) return;
+
+  multiplayer.currentTurnIndex = 0;
+  multiplayer.results = [];
+  multiplayer.awaitingNextTurn = false;
+  multiplayer.finished = false;
+  multiplayer.winnerNames = [];
+  startGame();
+}
+
+function switchToNormalMode() {
+  stopTick();
+  stopAllMusic();
+  resetMultiplayerSession();
+  setIdleState();
+  draw();
+  updateUI();
+}
+
+function handlePrimaryAction() {
+  if (isMultiplayerMode()) {
+    if (state.status === "playing") {
+      startGame();
+      return;
+    }
+    if (multiplayer.awaitingNextTurn) {
+      startNextMultiplayerTurn();
+      return;
+    }
+    if (multiplayer.finished) {
+      restartMultiplayerMatch();
+      return;
+    }
+  }
+
+  startGame();
+}
+
+function showMultiplayerSetup() {
+  if (!maybeConfirmGameReset("Se reiniciará la partida actual para configurar el modo multijugador. ¿Deseas continuar?")) {
+    return;
+  }
+
+  const existingModal = document.getElementById("multiplayer-modal");
+  if (existingModal) {
+    existingModal.remove();
+  }
+
+  const previousPlayers = isMultiplayerMode() && multiplayer.players.length > 0
+    ? multiplayer.players
+    : ["Jugador 1", "Jugador 2"];
+  let selectedCount = Math.min(3, Math.max(2, previousPlayers.length));
+
+  const modal = document.createElement("div");
+  modal.id = "multiplayer-modal";
+  modal.style.cssText = `
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(135deg, #102321 0%, #173532 100%);
+    border: 3px solid #2a7d74;
+    border-radius: 12px;
+    padding: 20px;
+    width: min(92vw, 420px);
+    z-index: 10000;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+    color: white;
+    font-family: 'Segoe UI', sans-serif;
+  `;
+
+  const title = document.createElement("h3");
+  title.textContent = "Modo multijugador";
+  title.style.cssText = `
+    margin: 0 0 10px 0;
+    text-align: center;
+    color: #7ce0d5;
+  `;
+  modal.appendChild(title);
+
+  const subtitle = document.createElement("p");
+  subtitle.textContent = "Configura 2 o 3 jugadores para jugar por turnos.";
+  subtitle.style.cssText = `
+    margin: 0 0 16px 0;
+    text-align: center;
+    color: rgba(255,255,255,0.72);
+    font-size: 13px;
+  `;
+  modal.appendChild(subtitle);
+
+  const countRow = document.createElement("div");
+  countRow.style.cssText = `
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  `;
+
+  const playerInputs = [];
+
+  function updateCountButtons() {
+    twoPlayersBtn.style.background = selectedCount === 2 ? "#2a7d74" : "rgba(255,255,255,0.06)";
+    threePlayersBtn.style.background = selectedCount === 3 ? "#2a7d74" : "rgba(255,255,255,0.06)";
+    twoPlayersBtn.style.borderColor = selectedCount === 2 ? "#7ce0d5" : "rgba(255,255,255,0.12)";
+    threePlayersBtn.style.borderColor = selectedCount === 3 ? "#7ce0d5" : "rgba(255,255,255,0.12)";
+
+    playerInputs.forEach((input, index) => {
+      const enabled = index < selectedCount;
+      input.disabled = !enabled;
+      input.style.opacity = enabled ? "1" : "0.45";
+    });
+  }
+
+  function createCountButton(label, count) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.className = "btn";
+    button.style.cssText = `
+      flex: 1;
+      padding: 8px 12px;
+      color: white;
+      border-color: rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+    `;
+    button.addEventListener("click", () => {
+      selectedCount = count;
+      updateCountButtons();
+    });
+    return button;
+  }
+
+  const twoPlayersBtn = createCountButton("2 jugadores", 2);
+  const threePlayersBtn = createCountButton("3 jugadores", 3);
+  countRow.appendChild(twoPlayersBtn);
+  countRow.appendChild(threePlayersBtn);
+  modal.appendChild(countRow);
+
+  const form = document.createElement("div");
+  form.style.cssText = `
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  `;
+
+  for (let i = 0; i < 3; i++) {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.maxLength = 18;
+    input.value = previousPlayers[i] || "";
+    input.placeholder = `Nombre del jugador ${i + 1}`;
+    input.style.cssText = `
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(124, 224, 213, 0.35);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      outline: none;
+    `;
+    form.appendChild(input);
+    playerInputs.push(input);
+  }
+
+  modal.appendChild(form);
+
+  const actionRow = document.createElement("div");
+  actionRow.style.cssText = `
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+  `;
+
+  const startBtn = document.createElement("button");
+  startBtn.textContent = "Iniciar multijugador";
+  startBtn.className = "btn";
+  startBtn.style.cssText = `
+    flex: 1;
+    padding: 10px 14px;
+    background: rgba(42, 125, 116, 0.35);
+    color: white;
+    border-color: rgba(124, 224, 213, 0.55);
+  `;
+  startBtn.addEventListener("click", () => {
+    const players = playerInputs
+      .slice(0, selectedCount)
+      .map((input, index) => input.value.trim() || `Jugador ${index + 1}`);
+
+    stopTick();
+    stopAllMusic();
+    modal.remove();
+    startMultiplayerMatch(players);
+  });
+
+  const cancelBtn = document.createElement("button");
+  cancelBtn.textContent = "Cancelar";
+  cancelBtn.className = "btn";
+  cancelBtn.style.cssText = `
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.08);
+    color: white;
+    border-color: rgba(255,255,255,0.15);
+  `;
+  cancelBtn.addEventListener("click", () => {
+    modal.remove();
+  });
+
+  actionRow.appendChild(startBtn);
+  actionRow.appendChild(cancelBtn);
+  modal.appendChild(actionRow);
+
+  updateCountButtons();
+  document.body.appendChild(modal);
+}
+
 // ── UI: puntajes y botones ────────────────────────────────────────────────────
 function updateUI() {
   currentScoreEl.textContent = state.score;
   highScoreEl.textContent    = state.highScore;
+  gameTitleEl.textContent    = isMultiplayerMode() ? `MULTI ${getTurnLabel()}` : "SNAKE";
+  scoreLabelEls[0].textContent = "Longitud";
+  scoreLabelEls[1].textContent = "Mejor";
 
   bottomBar.innerHTML = "";
   
   // Botón principal (Iniciar/Reiniciar)
   const btn = document.createElement("button");
   btn.className = "btn";
-  if (state.status === "playing") {
+  if (isMultiplayerMode()) {
+    if (state.status === "playing") {
+      btn.textContent = "Reiniciar turno";
+      btn.classList.add("btn-restart");
+    } else if (multiplayer.awaitingNextTurn) {
+      btn.textContent = `Turno de ${getNextPlayerName()}`;
+      btn.classList.add("btn-start");
+    } else if (multiplayer.finished) {
+      btn.textContent = "Revancha";
+      btn.classList.add("btn-start");
+    } else {
+      btn.textContent = `Iniciar turno`;
+      btn.classList.add("btn-start");
+    }
+  } else if (state.status === "playing") {
     btn.textContent = "Reiniciar";
     btn.classList.add("btn-restart");
   } else {
     btn.textContent = state.status === "gameover" ? "Jugar de nuevo" : "Iniciar juego";
     btn.classList.add("btn-start");
   }
-  btn.addEventListener("click", startGame);
+  btn.addEventListener("click", handlePrimaryAction);
   bottomBar.appendChild(btn);
+
+  const multiBtn = document.createElement("button");
+  multiBtn.className = "btn btn-mode";
+  if (isMultiplayerMode()) {
+    multiBtn.textContent = "Configurar multi";
+    multiBtn.classList.add("btn-mode-active");
+    multiBtn.addEventListener("click", showMultiplayerSetup);
+  } else {
+    multiBtn.textContent = "Multijugador";
+    multiBtn.addEventListener("click", showMultiplayerSetup);
+  }
+  bottomBar.appendChild(multiBtn);
+
+  if (isMultiplayerMode()) {
+    const normalBtn = document.createElement("button");
+    normalBtn.className = "btn btn-normal-mode";
+    normalBtn.textContent = "Modo normal";
+    normalBtn.addEventListener("click", () => {
+      if (!maybeConfirmGameReset("Se cerrará la sesión multijugador actual y volverás al modo normal. ¿Deseas continuar?")) {
+        return;
+      }
+      switchToNormalMode();
+    });
+    bottomBar.appendChild(normalBtn);
+  }
 
   // 🎵 Selector de música mejorado
   const musicBtn = document.createElement("button");
@@ -1209,16 +1664,28 @@ function updateUI() {
     // Encontrar el label de la forma actual
     const shapeLabel = SNAKE_SHAPES.find(s => s.name === state.snakeShape)?.label || "Forma";
     let infoText = `${shapeLabel}  |  Longitud: ${state.snake.length}  |  Velocidad: ${Math.round((150 - state.speed) / 70 * 100)}%`;
+
+    if (isMultiplayerMode()) {
+      infoText = `Jugador: ${getCurrentPlayerName()}  |  Turno ${getTurnLabel()}  |  ${infoText}`;
+    }
     
     // Añadir info de efectos activos
     if (state.activeEffects.doubleScore) {
-      infoText += ` | 2x PUNTOS (${state.activeEffects.doubleScoreCounter})`;
+      infoText += ` | 2x CRECIMIENTO (${state.activeEffects.doubleScoreCounter})`;
     }
     if (state.activeEffects.immunity) {
       infoText += ` | 🛡️ INMUNE`;
     }
 
     infoBar.textContent = infoText;
+  } else if (isMultiplayerMode()) {
+    if (multiplayer.finished) {
+      infoBar.textContent = `${getMultiplayerWinnerText()}  |  ${getMultiplayerResultsText()}`;
+    } else if (multiplayer.awaitingNextTurn) {
+      infoBar.textContent = `Turno ${getTurnLabel()} terminado  |  Sigue: ${getNextPlayerName()}`;
+    } else {
+      infoBar.textContent = `Modo multijugador  |  Turno ${getTurnLabel()}  |  Jugador: ${getCurrentPlayerName()}`;
+    }
   } else {
     infoBar.textContent = "";
   }
@@ -1232,7 +1699,21 @@ const dirMap = {
   ArrowRight: "RIGHT", d: "RIGHT", D: "RIGHT",
 };
 
+function isEditableTarget(target) {
+  if (!target) return false;
+
+  const tagName = target.tagName;
+  return tagName === "INPUT" ||
+    tagName === "TEXTAREA" ||
+    tagName === "SELECT" ||
+    target.isContentEditable;
+}
+
 document.addEventListener("keydown", (e) => {
+  if (isEditableTarget(e.target)) {
+    return;
+  }
+
   const dir = dirMap[e.key];
   if (dir) {
     e.preventDefault();
@@ -1242,7 +1723,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === " " || e.key === "Enter") {
     e.preventDefault();
-    if (state.status !== "playing") startGame();
+    if (state.status !== "playing") handlePrimaryAction();
   }
 });
 
@@ -1260,7 +1741,7 @@ canvas.addEventListener("touchend", (e) => {
 
   if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
     // Tap → iniciar
-    if (state.status !== "playing") startGame();
+    if (state.status !== "playing") handlePrimaryAction();
     return;
   }
 
@@ -1274,7 +1755,7 @@ canvas.addEventListener("touchend", (e) => {
 }, { passive: true });
 
 canvas.addEventListener("click", () => {
-  if (state.status !== "playing") startGame();
+  if (state.status !== "playing") handlePrimaryAction();
 });
 
 // ── Init ──────────────────────────────────────────────────────────────────────

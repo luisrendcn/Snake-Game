@@ -46,8 +46,9 @@ html = html.replace(/\s*<script src="mediaStoreMusic\.js"><\/script>/, "");
 html = html.replace(/\s*<script src="musicStorage\.js"><\/script>/, "");
 html = html.replace(/\s*<script src="musicUI\.js"><\/script>/, "");
 html = html.replace(/\s*<script src="musicPlayer\.js"><\/script>/, "");
-html = html.replace(/\s*<script src="renderer\.js"><\/script>/, "");
 html = html.replace(/\s*<script src="musicUI\.js"><\/script>/, "");
+html = html.replace(/\s*<script src="renderer\.js"><\/script>/, "");
+html = html.replace(/\s*<script src="uiUpdater\.js"><\/script>/, "");
 html = html.replace("<title>Snake Game</title>", "<title>Snake Game | Aleatoriedad y simulación</title>");
 html = html.replace(
   "<body>",
@@ -80,6 +81,16 @@ gameScript = gameScript.replace(
 gameScript = gameScript.replace(
   /function isMusicModalOpen\(\) \{[\s\S]*?\n\}/,
   "function isMusicModalOpen() { return false; }",
+);
+gameScript = gameScript.replace(
+  /  stopAllMusic: function\(\) \{[\s\S]*?\n  \},/,
+  "  stopAllMusic: function() {},",
+);
+gameScript = gameScript.replace(/MusicUI\./g, "DemoMusicUI.");
+gameScript = gameScript.replace(/Renderer\./g, "DemoRenderer.");
+gameScript = gameScript.replace(
+  /  if \(typeof musicPlayer !== "undefined"\) \{[\s\S]*?\n  \}\n  if \(typeof musicStorage !== "undefined"\) \{[\s\S]*?\n  \}/,
+  "  // La demo web no integra música del dispositivo.",
 );
 gameScript = gameScript.replace(
   /function drawSnakeSegment\([\s\S]*?\n\}/,

@@ -1,0 +1,39 @@
+name: Publicar demo web de Snake
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "snake-app/www/**"
+      - ".github/workflows/snake-demo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Preparar GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Preparar archivos de la demo web
+        run: node scripts/prepare-snake-demo.mjs
+      - name: Empaquetar juego web
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/snake-demo
+      - name: Publicar demo
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 560" role="img" aria-labelledby="title desc">
+  <title id="title">Serpiente arcade persiguiendo una manzana</title>
+  <desc id="desc">Ilustración caricaturesca verde para la demo educativa de Snake.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#183b28"/><stop offset="1" stop-color="#07130d"/></linearGradient>
+    <linearGradient id="body" x2="0" y2="1"><stop stop-color="#b4f26a"/><stop offset="1" stop-color="#48a943"/></linearGradient>
+    <radialGradient id="apple"><stop stop-color="#ff8c72"/><stop offset="1" stop-color="#e53935"/></radialGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" fill="none" stroke="#a5d6a7" stroke-opacity=".08" stroke-width="2"/></pattern>
+    <filter id="glow"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1440" height="560" rx="34" fill="url(#bg)"/><rect width="1440" height="560" rx="34" fill="url(#grid)"/>
+  <g fill="#d9ff7a" opacity=".8" filter="url(#glow)"><circle cx="170" cy="142" r="5"/><path d="m345 96 10 18-20 0z"/><circle cx="545" cy="410" r="4"/><path d="m1030 102 8 15-16 0z"/><circle cx="1280" cy="380" r="6"/></g>
+  <g fill="none" stroke="#b4f26a" stroke-width="5" opacity=".18"><path d="M700 80v400M760 80v400M820 80v400M880 80v400M940 80v400M1000 80v400M1060 80v400M1120 80v400M1180 80v400M1240 80v400M700 140h600M700 200h600M700 260h600M700 320h600M700 380h600M700 440h600"/></g>
+  <path d="M1390 300c-70 0-64 105-150 105h-160c-66 0-80-94-147-94h-94c-62 0-67 82-132 82h-89" fill="none" stroke="#205f35" stroke-width="76" stroke-linecap="round"/>
+  <path d="M1390 292c-70 0-64 105-150 105h-160c-66 0-80-94-147-94h-94c-62 0-67 82-132 82h-89" fill="none" stroke="url(#body)" stroke-width="58" stroke-linecap="round"/>
+  <path d="M1390 292c-70 0-64 105-150 105h-160c-66 0-80-94-147-94h-94c-62 0-67 82-132 82h-89" fill="none" stroke="#e5ffb5" stroke-opacity=".35" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 60"/>
+  <g transform="translate(1260 295) rotate(-12)"><ellipse cx="0" cy="0" rx="86" ry="68" fill="url(#body)" stroke="#205f35" stroke-width="8"/><ellipse cx="-24" cy="-24" rx="16" ry="22" fill="#fff"/><ellipse cx="28" cy="-25" rx="16" ry="22" fill="#fff"/><circle cx="-19" cy="-20" r="8" fill="#16331e"/><circle cx="33" cy="-21" r="8" fill="#16331e"/><path d="M-20 18q22 24 48 0" fill="none" stroke="#24552b" stroke-width="7" stroke-linecap="round"/><path d="M-78 30q-22 10-38 0" fill="none" stroke="#f47a70" stroke-width="7" stroke-linecap="round"/><path d="M60-53q30-25 50-4" fill="none" stroke="#2e7d32" stroke-width="13" stroke-linecap="round"/></g>
+  <g transform="translate(650 250)" filter="url(#glow)"><path d="M0 24C-70-32-122 22-90 82c22 42 84 72 90 75 7-3 70-34 92-76C123 21 66-34 0 24Z" fill="url(#apple)" stroke="#7c1e20" stroke-width="8"/><path d="M-4 18q-4-28 19-48" fill="none" stroke="#80502c" stroke-width="12" stroke-linecap="round"/><path d="M10-24q40-27 59 3-31 23-59-3Z" fill="#86d65d"/></g>
+  <g fill="#ffd54f"><path d="m540 140 12 28 30 3-23 19 7 30-26-16-26 16 7-30-23-19 30-3z" opacity=".9"/><circle cx="720" cy="458" r="8"/><circle cx="600" cy="356" r="6"/></g>
+  <path d="M54 500h560" stroke="#a5d6a7" stroke-opacity=".22" stroke-width="2"/>
+</svg>

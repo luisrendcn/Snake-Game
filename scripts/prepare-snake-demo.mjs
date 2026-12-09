@@ -46,6 +46,7 @@ html = html.replace(/\s*<script src="mediaStoreMusic\.js"><\/script>/, "");
 html = html.replace(/\s*<script src="musicStorage\.js"><\/script>/, "");
 html = html.replace(/\s*<script src="musicUI\.js"><\/script>/, "");
 html = html.replace(/\s*<script src="musicPlayer\.js"><\/script>/, "");
+html = html.replace(/\s*<script src="renderer\.js"><\/script>/, "");
 html = html.replace(/\s*<script src="musicUI\.js"><\/script>/, "");
 html = html.replace("<title>Snake Game</title>", "<title>Snake Game | Aleatoriedad y simulación</title>");
 html = html.replace(
@@ -79,6 +80,49 @@ gameScript = gameScript.replace(
 gameScript = gameScript.replace(
   /function isMusicModalOpen\(\) \{[\s\S]*?\n\}/,
   "function isMusicModalOpen() { return false; }",
+);
+gameScript = gameScript.replace(
+  /function drawSnakeSegment\([\s\S]*?\n\}/,
+  `function drawSnakeSegment(segment, index, isHead) {
+  const x = segment.x * CELL_SIZE;
+  const y = segment.y * CELL_SIZE;
+  const shade = Math.max(0.35, 1 - index / Math.max(1, state.snake.length));
+  ctx.globalAlpha = shade;
+  ctx.fillStyle = state.snakeColor;
+  ctx.beginPath();
+  ctx.roundRect(x + 1, y + 1, CELL_SIZE - 2, CELL_SIZE - 2, isHead ? 5 : 3);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}`,
+);
+gameScript = gameScript.replace(
+  /function draw\(\) \{[\s\S]*?\n\}/,
+  `function draw() {
+  ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  ctx.fillStyle = state.background || "#102017";
+  ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  ctx.strokeStyle = "rgba(255,255,255,0.07)";
+  for (let i = 0; i <= GRID_SIZE; i++) {
+    ctx.beginPath(); ctx.moveTo(i * CELL_SIZE, 0); ctx.lineTo(i * CELL_SIZE, CANVAS_SIZE); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * CELL_SIZE); ctx.lineTo(CANVAS_SIZE, i * CELL_SIZE); ctx.stroke();
+  }
+  for (const food of state.foods || []) {
+    ctx.fillStyle = food.type === FOOD_TYPES.SPECIAL ? "#ffd54f" : food.type === FOOD_TYPES.NEGATIVE ? "#757575" : "#e53935";
+    ctx.beginPath(); ctx.arc(food.x * CELL_SIZE + CELL_SIZE / 2, food.y * CELL_SIZE + CELL_SIZE / 2, 7, 0, Math.PI * 2); ctx.fill();
+  }
+  for (const power of state.powerUps || []) {
+    ctx.fillStyle = "#ab47bc"; ctx.fillRect(power.x * CELL_SIZE + 3, power.y * CELL_SIZE + 3, CELL_SIZE - 6, CELL_SIZE - 6);
+  }
+  (state.snake || []).forEach((segment, index) => drawSnakeSegment(segment, index, index === 0));
+  if (state.status === "idle" || state.status === "gameover") {
+    ctx.fillStyle = "rgba(0,0,0,.62)"; ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    ctx.fillStyle = "#a5d6a7"; ctx.textAlign = "center"; ctx.font = "bold 28px system-ui";
+    ctx.fillText(state.status === "gameover" ? "GAME OVER" : "🐍 SNAKE", CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 18);
+    ctx.fillStyle = "#fff"; ctx.font = "15px system-ui";
+    ctx.fillText(state.status === "gameover" ? "Toca o presiona ESPACIO para reiniciar" : "Toca o presiona ESPACIO para iniciar", CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 20);
+    ctx.fillText("Flechas o WASD para mover", CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 48);
+  }
+}`,
 );
 gameScript = gameScript.replace(
   /function closeMusicModal\(\) \{[\s\S]*?\n\}/,
@@ -151,11 +195,6 @@ renderer = renderer.replace(
   "    // La demo web no ofrece selección de música del dispositivo.",
 );
 await writeFile(rendererPath, renderer);
-
-const updaterPath = path.join(output, "uiUpdater.js");
-let updater = await readFile(updaterPath, "utf8");
-updater = updater.replace(/    const musicBtn = document\.createElement\("button"\);[\s\S]*?    bottomBar\.appendChild\(musicBtn\);/, "");
-await writeFile(updaterPath, updater);
 
 await writeFile(
   path.join(output, "demo.css"),

@@ -46,6 +46,7 @@ html = html.replace(/\s*<script src="mediaStoreMusic\.js"><\/script>/, "");
 html = html.replace(/\s*<script src="musicStorage\.js"><\/script>/, "");
 html = html.replace(/\s*<script src="musicUI\.js"><\/script>/, "");
 html = html.replace(/\s*<script src="musicPlayer\.js"><\/script>/, "");
+html = html.replace(/\s*<script src="musicUI\.js"><\/script>/, "");
 html = html.replace("<title>Snake Game</title>", "<title>Snake Game | Aleatoriedad y simulación</title>");
 html = html.replace(
   "<body>",
@@ -74,6 +75,22 @@ gameScript = gameScript.replace(/\s*if \(musicSource === "game"[\s\S]*?\n  }\n  
 gameScript = gameScript.replace(
   /  \/\/ Iniciar música al reiniciar juego \(por defecto on\)[\s\S]*?\n  }\n  \n  \/\/ Asegurar que el ciclo del juego se inicie correctamente después de la música/,
   "  // La demo web mantiene el juego independiente de música y permisos Android.\n\n  // Asegurar que el ciclo del juego se inicie correctamente después de la música",
+);
+gameScript = gameScript.replace(
+  /function isMusicModalOpen\(\) \{[\s\S]*?\n\}/,
+  "function isMusicModalOpen() { return false; }",
+);
+gameScript = gameScript.replace(
+  /function closeMusicModal\(\) \{[\s\S]*?\n\}/,
+  "function closeMusicModal() {}",
+);
+gameScript = gameScript.replace(
+  /function createMusicModal\([\s\S]*?\n\}/,
+  "function createMusicModal() { return null; }",
+);
+gameScript = gameScript.replace(
+  /function showPhoneMusicList\(\) \{[\s\S]*?\n\}/,
+  "function showPhoneMusicList() {}",
 );
 gameScript = gameScript.replace(
   /function showMusicSelector\(\) \{[\s\S]*?\n\}/,
@@ -127,17 +144,17 @@ for (const file of ["musicStorage.js", "musicUI.js", "mediaStoreMusic.js", "musi
   await rm(path.join(output, file), { force: true });
 }
 
+const rendererPath = path.join(output, "renderer.js");
+let renderer = await readFile(rendererPath, "utf8");
+renderer = renderer.replace(
+  /    if \(onShowMusicSelector\) \{[\s\S]*?\n    \}/,
+  "    // La demo web no ofrece selección de música del dispositivo.",
+);
+await writeFile(rendererPath, renderer);
+
 const updaterPath = path.join(output, "uiUpdater.js");
 let updater = await readFile(updaterPath, "utf8");
-updater = updater.replace(
-  /    const musicBtn = document\.createElement\("button"\);[\s\S]*?    bottomBar\.appendChild\(musicBtn\);/,
-  `    const musicBtn = document.createElement("button");
-    musicBtn.className = "btn btn-music";
-    musicBtn.textContent = "ℹ️ Aleatoriedad LCG";
-    musicBtn.title = "La secuencia pseudoaleatoria modifica el juego en cada partida";
-    musicBtn.disabled = true;
-    bottomBar.appendChild(musicBtn);`,
-);
+updater = updater.replace(/    const musicBtn = document\.createElement\("button"\);[\s\S]*?    bottomBar\.appendChild\(musicBtn\);/, "");
 await writeFile(updaterPath, updater);
 
 await writeFile(

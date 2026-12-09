@@ -136,6 +136,26 @@ gameScript = gameScript.replace(
 }`,
 );
 gameScript = gameScript.replace(
+  /document\.addEventListener\("DOMContentLoaded", \(\) => \{[\s\S]*?\n\}\);\s*$/,
+  "",
+);
+gameScript = gameScript.replace(
+  /function updateUI\(\) \{[\s\S]*?\n\}/,
+  `function updateUI() {
+  currentScoreEl.textContent = state.score;
+  highScoreEl.textContent = state.highScore;
+  bottomBar.innerHTML = "";
+  const button = document.createElement("button");
+  button.className = "btn " + (state.status === "playing" ? "btn-restart" : "btn-start");
+  button.textContent = state.status === "playing" ? "Reiniciar" : state.status === "gameover" ? "Jugar de nuevo" : "Iniciar juego";
+  button.addEventListener("click", startGame);
+  bottomBar.appendChild(button);
+  infoBar.textContent = state.status === "playing" ? "Longitud: " + state.snake.length + " · Velocidad: " + Math.round((150 - state.speed) / 70 * 100) + "%" : "";
+}`,
+);
+gameScript = gameScript.replace(/document\.addEventListener\("DOMContentLoaded", \(\) => \{\s*updateCanvasViewportSize\(\);\s*draw\(\);\s*updateUI\(\);\s*\}\);\s*$/, "");
+gameScript += `\nwindow.addEventListener("resize", updateCanvasViewportSize);\nupdateCanvasViewportSize();\ndraw();\nupdateUI();\n`;
+gameScript = gameScript.replace(
   /function closeMusicModal\(\) \{[\s\S]*?\n\}/,
   "function closeMusicModal() {}",
 );

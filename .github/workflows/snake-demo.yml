@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "snake-app/www/**"
+      - "scripts/prepare-snake-demo.mjs"
       - ".github/workflows/snake-demo.yml"
   workflow_dispatch:
 
